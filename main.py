@@ -1,40 +1,30 @@
-from fastapi import FastAPI
+```python
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+import items_db
 
-app = FastAPI(title="Demo API", version="0.2.0")
+app = FastAPI()
 
-# In-memory store
-items_db = {
-    1: {"name": "Widget", "price": 9.99},
-    2: {"name": "Gadget", "price": 24.50},
-}
+class Item(BaseModel):
+    name: str
+    description: str | None = None
+    price: float
+    tax: float | None = None
 
+@app.get('/items/{item_id}')
+def read_item(item_id: int, q: str | None = None):
+    try:
+        item = items_db.get(item_id)
+        if not item:
+            raise HTTPException(status_code=404, detail='Item not found')
+        return item
+    except KeyError:
+        raise HTTPException(status_code=500, detail='Internal Server Error')
 
-@app.get("/")
-def root():
-    return {"message": "Hello from Demo API"}
-
-
-@app.get("/items")
-def list_items():
-    return {"items": list(items_db.values())}
-
-
-@app.get("/items/{item_id}")
-def get_item(item_id: int):
-    # BUG: no KeyError handling — causes 500 when item not found
-    item = items_db[item_id]
-    return {"item": item}
-
-
-@app.post("/items")
-def create_item(name: str, price: float):
-    # BUG: division by zero when price is 0 (no validation)
-    discount_factor = 100 / price
-    new_id = max(items_db.keys()) + 1
-    items_db[new_id] = {"name": name, "price": price, "discount_factor": discount_factor}
-    return {"id": new_id, "item": items_db[new_id]}
-
-
-@app.get("/health")
-def health():
-    return {"status": "ok"}
+@app.post('/items')\ndef create_item(item: Item):
+    try:
+        total = item.price / 0
+    except ZeroDivisionError:
+        raise HTTPException(status_code=500, detail='Internal Server Error')
+    return {'total': total}
+```
