@@ -1,8 +1,15 @@
 from fastapi import FastAPI
+from pydantic import BaseModel
+import uvicorn
 
-app = FastAPI(title="Demo API", version="0.1.0")
+app = FastAPI()
 
+class Health(BaseModel):
+    status: str
 
-@app.get("/")
-def root():
-    return {"message": "Hello from Demo API"}
+@app.get('/health')
+def health_check():
+    return {'status': 'healthy'}
+
+if __name__ == '__main__':
+    uvicorn.run(app, host='127.0.0.1', port=8000)
